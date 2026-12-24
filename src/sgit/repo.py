@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from .config import Config
-from .runner import run_git
 
 
 def resolve_path(cfg: Config, raw: str | None) -> Path:
@@ -16,17 +15,3 @@ def resolve_path(cfg: Config, raw: str | None) -> Path:
     if not path.is_absolute():
         path = cfg.root / path
     return path.resolve()
-
-
-def is_repo(cfg: Config, path: Path) -> bool:
-    if not path.exists() or not path.is_dir():
-        return False
-    result = run_git(cfg, "rev_parse", ["rev-parse", "--git-dir"], repo=path, read_only=True)
-    return result.exit_code == 0
-
-
-def toplevel(cfg: Config, path: Path) -> Path | None:
-    result = run_git(cfg, "rev_parse", ["rev-parse", "--show-toplevel"], repo=path, read_only=True)
-    if result.exit_code != 0:
-        return None
-    return Path(result.stdout.strip()).resolve()

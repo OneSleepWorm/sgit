@@ -132,3 +132,94 @@ def test_clean_ignored_when_force(repo, call):
     assert (repo / "build/out.bin").exists()
     call("clean", force=True)
     assert not (repo / "build/out.bin").exists()
+
+
+def test_blame(repo, call):
+    out = call("blame", paths=["a.txt"])
+    assert "[blame] ok" in out
+    assert "sgit-test" in out
+
+
+def test_reflog(repo, call):
+    out = call("reflog", limit=5)
+    assert "[reflog] ok" in out
+    assert "commit" in out
+
+
+def test_tag_lifecycle(repo, call):
+    assert "[tag_create] ok" in call("tag_create", branch="v1", message="release 1")
+    assert "[tag_create] ok" in call("tag_create", branch="v2")
+    listed = call("tag_list")
+    assert "v1" in listed and "v2" in listed
+    assert "[tag_delete] ok" in call("tag_delete", branch="v1")
+    assert "v1" not in call("tag_list")
+
+
+def test_branch_delete(repo, call):
+    call("branch_create", branch="tmp")
+    assert "[branch_delete] ok" in call("branch_delete", branch="tmp")
+    assert "tmp" not in call("branch_list")
+
+
+def test_stash_drop(repo, call):
+    (repo / "a.txt").write_text("wip\n", encoding="utf-8")
+    call("stash_save")
+    assert "stash@{0}" in call("stash_list")
+    assert "[stash_drop] ok" in call("stash_drop")
+    assert "stash@{0}" not in call("stash_list")
+
+
+def test_remote_config_ops(repo, call):
+    assert "[remote_add] ok" in call("remote_add", url="https://example.com/x.git")
+    assert "origin" in call("remote_list")
+    assert "[remote_remove] ok" in call("remote_remove")
+    assert "origin" not in call("remote_list")
+
+
+def test_diff_and_log_with_paths(repo, call):
+    (repo / "a.txt").write_text("changed\n", encoding="utf-8")
+    (repo / "b.txt").write_text("b\n", encoding="utf-8")
+    out = call("diff", paths=["a.txt"])
+    assert "changed" in out and "b.txt" not in out
+    call("add")
+    call("commit", message="touch a and b")
+    assert "a.txt" in call("log", paths=["a.txt"], stat=True)
+
+
+def test_partial_commit_with_paths(repo, call):
+    (repo / "a.txt").write_text("part\n", encoding="utf-8")
+    (repo / "other.txt").write_text("other\n", encoding="utf-8")
+    call("add")
+    out = call("commit", message="only a", paths=["a.txt"])
+    assert "[commit] ok" in out
+    assert "other.txt" in call("status")  # 未被提交的文件仍在暂存区
+    assert "only a" in git(repo, "log", "-1", "--pretty=%s").stdout
+
+
+def test_show_stat(repo, call):
+    out = call("show", ref="HEAD", stat=True)
+    assert "a.txt" in out
+
+
+def test_reset_soft_keeps_changes(repo, call):
+    (repo / "a.txt").write_text("second\n", encoding="utf-8")
+    call("add")
+    call("commit", message="second")
+    assert "[reset] ok" in call("reset", mode="soft", ref="HEAD~1")
+    assert "暂存: 1 个" in call("status")
+
+
+def test_restore_worktree_and_staged(repo, call):
+    (repo / "a.txt").write_text("dirty\n", encoding="utf-8")
+    assert "[restore] ok" in call("restore", paths=["a.txt"])
+    assert (repo / "a.txt").read_text(encoding="utf-8") == "hello\n"
+
+    (repo / "a.txt").write_text("staged\n", encoding="utf-8")
+    call("add")
+    assert "暂存: 1 个" in call("status").splitlines()
+    assert "[restore] ok" in call("restore", paths=["a.txt"], staged=True)
+    lines = call("status").splitlines()
+    assert "暂存: 1 个" not in lines
+    assert "未暂存: 1 个" in lines
+    assert (repo / "a.txt").read_text(encoding="utf-8") == "staged\n"
+

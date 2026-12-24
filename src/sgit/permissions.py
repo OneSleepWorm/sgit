@@ -48,9 +48,6 @@ OP_TIERS: dict[str, str] = {
     "pull": TIER_NETWORK,
 }
 
-NET_OPS = frozenset(op for op, tier in OP_TIERS.items() if tier == TIER_NETWORK)
-
-
 class OpUnknown(Exception):
     """op 不在白名单内。"""
 
