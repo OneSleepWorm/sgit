@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: 构建、静态检查、类型检查与单元测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: 同步依赖（严格使用锁文件）
+        run: uv sync --frozen --group dev
+
+      - name: 构建分发包
+        run: uv build
+
+      - name: 静态检查（ruff）
+        run: uv run --with ruff ruff check .
+
+      - name: 类型检查（mypy）
+        run: uv run --with mypy mypy --ignore-missing-imports src
+
+      - name: 单元测试（pytest）
+        run: uv run pytest -q

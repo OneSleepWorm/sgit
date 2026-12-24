@@ -53,7 +53,12 @@ def repo(sandbox, call) -> Path:
 def git(cwd: Path, *args: str) -> subprocess.CompletedProcess:
     """直接调 git 做断言，不经过 sgit。"""
     return subprocess.run(
-        ["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8"
+        ["git", *args],
+        check=False,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
 
 
