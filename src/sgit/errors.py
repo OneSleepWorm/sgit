@@ -94,24 +94,25 @@ def diagnose(result: GitResult) -> Diagnosis:
             ],
         )
 
-    stderr = result.stderr
+    # git 有的提示走 stderr，有的走 stdout（如 merge 冲突），合并检索
+    text = result.stderr + "\n" + result.stdout
     hints: list[str] = []
     seen: set[str] = set()
     for keyword, hint in _PATTERNS:
-        if keyword in stderr and hint not in seen:
+        if keyword in text and hint not in seen:
             hints.append(hint)
             seen.add(hint)
 
     if result.exit_code == 0:
         return Diagnosis(kind="ok", hints=[])
 
-    is_conflict = "CONFLICT" in stderr or "Automatic merge failed" in stderr
+    is_conflict = "CONFLICT" in text or "Automatic merge failed" in text
     if is_conflict:
         return Diagnosis(kind="conflict", hints=hints or ["存在未解决的合并冲突。"])
     if hints:
         # 全是可以预期的“非错误”情况，降级为 info
         benign = any(
-            key in stderr
+            key in text
             for key in ("nothing to commit", "no changes added to commit", "Your branch is behind")
         )
         return Diagnosis(kind="info" if benign else "error", hints=hints)
