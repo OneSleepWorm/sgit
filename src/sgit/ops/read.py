@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 from ..config import Config
-from ..errors import diagnose
+from ..errors import Diagnosis, diagnose
 from ..format import parse_status, render, render_status
 from ..repo import resolve_path
 from ..runner import run_git
 
-EMPTY_REPO = "does not have any commits yet"
+EMPTY_REPO_HINT = "空仓库：尚无任何提交；先 add + commit。"
+
+
+def _is_unborn(cfg: Config, repo) -> bool:
+    """当前仓库是否还没有任何提交（HEAD 未指向任何提交）。"""
+    probe = run_git(cfg, "rev_parse", ["rev-parse", "--verify", "HEAD"], repo=repo, read_only=True)
+    return probe.exit_code != 0
 
 
 def _finish(cfg: Config, op: str, args: list[str], *, repo, body=None) -> str:
     result = run_git(cfg, op, args, repo=repo, read_only=True)
-    if body is None and result.exit_code != 0 and EMPTY_REPO in result.stderr:
-        return render(result, diagnose(result), "空仓库：尚无任何提交；先 add + commit。")
+    if body is None and result.exit_code != 0 and _is_unborn(cfg, repo):
+        return render(result, Diagnosis(kind="info"), EMPTY_REPO_HINT)
     return render(result, diagnose(result), body)
 
 

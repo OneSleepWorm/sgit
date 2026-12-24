@@ -92,6 +92,18 @@ def test_empty_repo_log_hint(sandbox, call):
     call("init")
     out = call("log")
     assert "空仓库" in out
+    assert "[log] info" in out
+
+
+def test_empty_repo_show_and_rev_parse_hint(sandbox, call):
+    call("init")
+    show_out = call("show")
+    assert "空仓库" in show_out
+    assert "[show] info" in show_out
+
+    rev_out = call("rev_parse", ref="HEAD")
+    assert "空仓库" in rev_out
+    assert "[rev_parse] info" in rev_out
 
 
 def test_detached_head_status(repo, call):
