@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "sgit": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/home/yuhao/Documents/Trae-CN/temp_20261224_01",
+        "sgit"
+      ],
+      "env": {
+        "SGIT_ROOT": "/home/yuhao/Documents/Trae-CN/temp_20261224_01",
+        "SGIT_PROFILE": "dev"
+      }
+    }
+  }
+}
