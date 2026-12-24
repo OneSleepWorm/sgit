@@ -68,6 +68,7 @@
     ├── conftest.py             # 临时目录 + 真实仓库 + 本地 bare 仓库当假远端
     ├── test_runner.py
     ├── test_permissions.py
+    ├── test_errors.py
     ├── test_ops.py
     └── test_net.py
 ```
