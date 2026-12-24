@@ -73,6 +73,10 @@ _PATTERNS: list[tuple[str, str]] = [
         "本地改动会被覆盖；先 commit 或 stash_save。",
     ),
     (
+        "did not match any file(s) known to git",
+        "路径不存在或未被跟踪；检查 paths 拼写，新增文件需先创建并 add。",
+    ),
+    (
         "Your branch is behind",
         "本地分支落后于远端；可先 op=pull。",
     ),

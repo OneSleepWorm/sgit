@@ -31,6 +31,7 @@ def make_result(exit_code: int = 1, stdout: str = "", stderr: str = "", timed_ou
         ("fatal: unable to access: Could not resolve host: x", "域名解析"),
         ("fatal: couldn't find remote ref feat", "ls_remote"),
         ("error: Your local changes to the following files would be overwritten", "stash_save"),
+        ("error: pathspec 'x' did not match any file(s) known to git", "路径不存在"),
     ],
 )
 def test_hint_mapping(stderr, expected):
